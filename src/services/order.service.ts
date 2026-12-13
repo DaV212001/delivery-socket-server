@@ -191,7 +191,11 @@ export class OrderService {
         raw: res,
         verifiedAt: Date.now(),
       };
-    } catch (_) {
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status && status !== 404) {
+        logger.warn(`fetchCourierOrderDetail(${orderKey}) HTTP ${status}: ${err?.message}`);
+      }
       return null;
     }
   }
@@ -213,12 +217,14 @@ export class OrderService {
         item = res.data[0];
       } else if (res.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
         item = res.data;
+      } else if (typeof res === 'object' && (res.id || res.order_id)) {
+        item = res;
       }
 
       if (!item) return null;
 
       const idVal = item.id ?? item.order_id;
-      if (!idVal && !item.sender_user_id && !item.from_address) {
+      if (!idVal && !item.sender_id && !item.sender_user_id && !item.from_address) {
         return null;
       }
 
@@ -227,7 +233,7 @@ export class OrderService {
         orderNumber: String(item.order_number ?? `AMN-CR-${idVal}`),
         status: String(item.status ?? '0'),
         driverId: String(item.driver_id ?? ''),
-        customerId: String(item.sender_user_id ?? item.customer_id ?? item.receiver_user_id ?? ''),
+        customerId: String(item.sender_id ?? item.sender_user_id ?? item.customer_id ?? item.receiver_user_id ?? ''),
         restaurantName: item.from_address ?? `${item.sender_f_name ?? ''} ${item.sender_l_name ?? ''}`.trim() ?? 'Courier Pickup',
         customerName: item.receiver_name ?? (item.receiver_f_name ? `${item.receiver_f_name} ${item.receiver_l_name ?? ''}`.trim() : 'Recipient'),
         driverName: `${item.driver_f_name ?? ''} ${item.driver_l_name ?? ''}`.trim() || undefined,
@@ -244,7 +250,11 @@ export class OrderService {
         raw: item,
         verifiedAt: Date.now(),
       };
-    } catch (_) {
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status && status !== 404) {
+        logger.warn(`fetchCourierOrderDetail(${orderKey}) HTTP ${status}: ${err?.message}`);
+      }
       return null;
     }
   }
@@ -297,7 +307,11 @@ export class OrderService {
         raw: item,
         verifiedAt: Date.now(),
       };
-    } catch (_) {
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status && status !== 404) {
+        logger.warn(`fetchCourierOrderDetail(${orderKey}) HTTP ${status}: ${err?.message}`);
+      }
       return null;
     }
   }
@@ -383,7 +397,7 @@ export class OrderService {
     } else if (role === 'customer') {
       const orderCustomer = String(order.customerId).trim();
       const rawMap = (order.raw && typeof order.raw === 'object') ? (order.raw as Record<string, any>) : {};
-      const rawSenderId = String(rawMap.sender_user_id ?? rawMap.user_id ?? '').trim();
+      const rawSenderId = String(rawMap.sender_id ?? rawMap.sender_user_id ?? rawMap.user_id ?? '').trim();
       const rawReceiverId = String(rawMap.receiver_user_id ?? '').trim();
       const rawCustomerId = String(rawMap.customer_id ?? '').trim();
 
